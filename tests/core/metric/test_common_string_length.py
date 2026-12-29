@@ -16,6 +16,9 @@ from flexeval.core.metric.common_string_length import (
         ("a", "", ""),
         ("a", "a", "a"),
         ("abc", "ab", "ab"),
+        ("abcXdef", "defYabc", "abc"),
+        ("abXcd", "abYcd", "ab"),
+        ("x" + "あ" * 210, "y" + "あ" * 210, "あ" * 210),
         ("Yes, これはペンです", "これはペンギンです", "これはペン"),
     ],
 )
