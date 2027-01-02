@@ -43,6 +43,14 @@ class EchoBackLanguageModel(LanguageModel):
     [
         ("The label is A.", ["A", "B", "C"], "A"),
         ("The label is Z.", ["A", "B", "C"], None),
+        ("The grade is A+.", ["A+", "B"], "A+"),
+        ("The grade is AAA.", ["A+", "B"], None),
+        ("The grade is A+.", ["A", "A+"], "A+"),
+        ("The language is C++.", ["C", "C++"], "C++"),
+        ("The score is 1.0.", ["1.0", "0.0"], "1.0"),
+        ("The score is 1X0.", ["1.0", "0.0"], None),
+        ("The label is (A).", ["(A)", "(B)"], "(A)"),
+        ("The label is A.", [], None),
     ],
 )
 def test_parse_label_from_evaluator_output(
@@ -314,3 +322,23 @@ def test_llm_label_with_multiple_category_keys(metric_class: type[LLMLabel | Cha
         "llm_score/requires_knowledge/False": 0.5,
         "llm_label_distribution/requires_knowledge/False": {"Good": 0.5, "Bad": 0.5},
     }
+
+
+@pytest.mark.parametrize("metric_class", [LLMLabel, ChatLLMLabel])
+def test_llm_label_with_regex_metacharacters(metric_class: type[LLMLabel | ChatLLMLabel]) -> None:
+    metric = metric_class(
+        language_model=EchoBackLanguageModel(),
+        prompt_template=Jinja2PromptTemplate("{{ lm_output }}"),
+        label_names=["A+", "B", "C-"],
+        label_points=[1.0, 0.5, 0.0],
+    )
+    metric_output = metric.evaluate(
+        lm_outputs=["Grade is A+.", "Grade is B.", "Grade is C-."],
+    )
+
+    assert metric_output.summary == {
+        "llm_score": 0.5,
+        "llm_label_distribution": {"A+": 1 / 3, "B": 1 / 3, "C-": 1 / 3},
+        "num_failed_score_parses": 0,
+    }
+    assert [detail["llm_label"] for detail in metric_output.instance_details] == ["A+", "B", "C-"]

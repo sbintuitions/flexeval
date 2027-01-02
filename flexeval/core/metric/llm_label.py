@@ -23,7 +23,10 @@ def parse_label_from_evaluator_output(evaluator_output: str, label_names: list[s
 
     Return None if parsing fails.
     """
-    pattern = rf"({'|'.join(label_names)})"
+    if not label_names:
+        return None
+    escaped_labels = [re.escape(label) for label in sorted(label_names, key=len, reverse=True)]
+    pattern = rf"({'|'.join(escaped_labels)})"
     matched = re.findall(pattern, evaluator_output)
     if not matched:
         return None
@@ -160,7 +163,7 @@ class LLMLabel(Metric):
     ) -> None:
         self.language_model = language_model
         self.prompt_template = prompt_template
-        self.label_names = [re.escape(label) for label in label_names]
+        self.label_names = list(label_names)
 
         if label_points:
             if len(self.label_names) != len(label_points):
@@ -318,7 +321,7 @@ class ChatLLMLabel(Metric):
     ) -> None:
         self.language_model = language_model
         self.prompt_template = prompt_template
-        self.label_names = [re.escape(label) for label in label_names]
+        self.label_names = list(label_names)
 
         if label_points:
             if len(self.label_names) != len(label_points):
